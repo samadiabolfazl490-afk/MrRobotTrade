@@ -26,7 +26,7 @@ jobs:
           EOF
           cat > app/build.gradle <<'EOF'
           plugins{id 'com.android.application'}
-          android{namespace 'com.mrrobot.trade';compileSdk 34;defaultConfig{applicationId 'com.mrrobot.trade';minSdk 24;targetSdk 34;versionCode 3;versionName '3.0'}}
+          android{namespace 'com.mrrobot.trade';compileSdk 34;defaultConfig{applicationId 'com.mrrobot.trade';minSdk 24;targetSdk 34;versionCode 4;versionName '4.0'}}
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
@@ -40,14 +40,17 @@ jobs:
           EOF
           cat > app/src/main/java/com/mrrobot/trade/MainActivity.java <<'EOF'
           package com.mrrobot.trade;
-          import android.app.Activity;import android.os.Bundle;import android.webkit.*;import android.Manifest;import android.content.pm.PackageManager;
+          import android.app.Activity;import android.os.Bundle;import android.webkit.*;import android.Manifest;import android.content.pm.PackageManager;import android.widget.FrameLayout;import android.util.DisplayMetrics;
           public class MainActivity extends Activity{
            WebView w;
            protected void onCreate(Bundle b){super.onCreate(b);
             if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},1);
-            w=new WebView(this);setContentView(w);
+            DisplayMetrics d=getResources().getDisplayMetrics();int off=(int)(72*d.density);
+            FrameLayout f=new FrameLayout(this);w=new WebView(this);
+            FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(-1,d.heightPixels+off);p.topMargin=-off;
+            f.addView(w,p);setContentView(f);
             WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setMediaPlaybackRequiresUserGesture(false);
-            w.setWebViewClient(new WebViewClient(){public void onPageFinished(WebView v,String u){v.evaluateJavascript("setInterval(function(){document.querySelectorAll('div,header,nav').forEach(function(e){if(e.innerText&&e.innerText.includes('ورود به سیستم')&&e.getBoundingClientRect().top<160&&e.getBoundingClientRect().height<180){e.style.display='none';}});},500);",null);}});
+            w.setWebViewClient(new WebViewClient());
             w.setWebChromeClient(new WebChromeClient(){public void onPermissionRequest(PermissionRequest r){r.grant(r.getResources());}});
             w.loadUrl("https://www.meta.ai/share/a/8d911a41-4aff-4260-9da8-37ff10433bfc");
            }
@@ -56,4 +59,4 @@ jobs:
           EOF
       - run: gradle assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk MrRobotTrade.apk
       - uses: softprops/action-gh-release@v2
-        with: {tag_name: v3, files: MrRobotTrade.apk}
+        with: {tag_name: v4, files: MrRobotTrade.apk}
