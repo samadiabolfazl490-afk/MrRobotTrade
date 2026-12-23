@@ -2,11 +2,13 @@ import os, time, uuid, requests
 BASE="https://api.fivesocket.com/v1"
 KEY=os.environ["FIVESOCKET_KEY"].strip()
 H={"Authorization":f"Bearer {KEY}"}
-SYMBOL=os.environ.get("SYMBOL","XAUUSD"); VOLUME=os.environ.get("VOLUME","0.01")
+VOLUME=os.environ.get("VOLUME","0.01")
 def get(p,**q):
     for i in range(6):
         r=requests.get(BASE+p,headers=H,params=q,timeout=60)
-        if r.status_code not in (202,429,503): r.raise_for_status(); return r.json()
+        if r.status_code not in (202,429,503):
+            if not r.ok: print("error",r.status_code,r.text[:500])
+            r.raise_for_status(); return r.json()
         time.sleep(int(r.headers.get("Retry-After",5)) if str(r.headers.get("Retry-After","")).isdigit() else 5)
     r.raise_for_status()
 def ema(v,n):
@@ -18,6 +20,13 @@ def rsi(c):
     return 100 if l==0 else 100-100/(1+g/l)
 acc=get("/accounts")["data"][0]["id"]
 bal=get(f"/accounts/{acc}/balance"); print("balance",bal.get("balance"),bal.get("equity"),bal.get("currency"))
+syms=get(f"/accounts/{acc}/symbols")
+rows=syms.get("data") or syms.get("symbols") or []
+names=[x.get("symbol") or x.get("name") if isinstance(x,dict) else x for x in rows]
+gold=[n for n in names if n and ("XAU" in n.upper() or "GOLD" in n.upper())]
+print("gold symbols",gold)
+SYMBOL=os.environ.get("SYMBOL") or (gold[0] if gold else "XAUUSD")
+print("symbol",SYMBOL)
 pos=get(f"/accounts/{acc}/positions").get("positions",[])
 if any(p.get("symbol")==SYMBOL for p in pos): print("position open, skip"); raise SystemExit
 def candles(tf):
